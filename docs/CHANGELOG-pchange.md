@@ -79,7 +79,7 @@ Pure functions, no React, no `Date.now()`:
 
 **New:** `CareTeamView` ("Your care team": main contact, what happens next, each team's status, a student-friendly timeline, who has asked to see information), `ConsentPreview` (live matrix of what each team can see, computed with the same engine), `studentFormat.ts` (UK date helpers, safe second-person rewriting).
 
-**Modified:** `TellItOncePassport` (accessible switches with visible state, grouped teams, humanised access log, emergency entries marked), `CheckInQuiz` (share box no longer pre-ticked, progress-bar label), `StudentHome` and `StudentShell` (care-team entry point), `MessagesPanel`, `SelfHelpStudio` (text size), `SafetyPathCard` (UK placeholder helplines replace the US numbers).
+**Modified:** `TellItOncePassport` (accessible switches with visible state, grouped teams, humanised access log, emergency entries marked), `CheckInQuiz` (share box no longer pre-ticked, progress-bar label), `StudentHome` and `StudentShell` (care-team entry point), `MessagesPanel`, `SelfHelpStudio` (text size), `SafetyPathCard` (the US numbers are replaced by fake masked placeholders such as 0800 123 4XX; 999 is kept for emergency services).
 
 ## 8. Demo and common UI
 
@@ -123,7 +123,7 @@ Pure functions, no React, no `Date.now()`:
 - The 2-per-day emergency cap cannot be reached from the demo clock.
 - Not verified against ServiceNow: field-level ACLs for consent, and a Virtual Agent check-in opening a case. Say "would be".
 - No screen-reader testing and no formal accessibility audit. Chromium only.
-- Placeholders to fill: `[Team name]`, speaker names, and the campus duty line in the safety card.
+- Placeholders to fill: `[Team name]`, speaker names, and the fake masked helpline numbers in the safety card (replace with your institution's verified contacts before real use).
 
 ## 14. Suggested review order
 
@@ -134,4 +134,5 @@ Pure functions, no React, no `Date.now()`:
 5. `docs/03-pitch-script.md` and the deck against `docs/06-fact-check-log.md`.
 
 **To reproduce:** `npm install`, `npm test`, `npm run build`, `npm run dev`.
+
 
