@@ -207,7 +207,7 @@ Times assume the five-speaker plan. Speaker lines are summaries. The full word-f
 
 **Student side**
 - 2-minute check-in with seven plain-language questions and a "not a diagnosis" notice. Outcomes: mild, moderate, severe, or safety path.
-- Safety path with placeholder helplines (UK placeholders; the campus duty line is `[add your number]`).
+- Safety path with clearly fake placeholder numbers (last digits masked as XX, for example 0800 123 4XX). 999 is shown for emergency services.
 - Self-help studio: breathing guide, 5-4-3-2-1 grounding, progressive muscle relaxation.
 - **Your care team:** one summary, one named main contact, each team's role and next step, a student-friendly timeline.
 - **Passport:** consent switch per team and per field (summary, topics, bookings, check-ins), opt-in by default, plus a live matrix of what each team can see right now.
@@ -318,3 +318,4 @@ The 14-question set with owners is in `docs/03-pitch-script.md`.
 6. Put the speaker line from section 5 into the speaker notes of each slide, with the timing.
 7. Export a PDF copy as a fallback. Keep the app open in a second window for the live demo.
 8. Check every slide at full screen on a laptop: nothing smaller than 24 pt except source footers.
+

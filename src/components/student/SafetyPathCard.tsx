@@ -47,7 +47,7 @@ export const SafetyPathCard: React.FC<SafetyPathCardProps> = ({
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         <button
           type="button"
-          onClick={() => setCalledPlaceholder('Campus duty line: [add your number]')}
+          onClick={() => setCalledPlaceholder('Campus duty line: 0800 123 4XX')}
           className="flex flex-col items-start gap-2 rounded-2xl border border-terracotta-border bg-white p-4 text-left shadow-card transition hover:border-terracotta-cta hover:bg-terracotta-wash"
         >
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-forest-deep">
@@ -55,13 +55,13 @@ export const SafetyPathCard: React.FC<SafetyPathCardProps> = ({
             Talk to campus duty staff now
           </span>
           <span className="rounded-md border border-dashed border-butter-ink bg-butter-wash px-2 py-1 text-xs font-semibold text-butter-ink">
-            Campus duty line: [add your number]
+            Campus duty line: 0800 123 4XX
           </span>
         </button>
 
         <button
           type="button"
-          onClick={() => setCalledPlaceholder('Samaritans 116 123 [placeholder: check locally]')}
+          onClick={() => setCalledPlaceholder('National helpline 0800 765 4XX [placeholder: check locally]')}
           className="flex flex-col items-start gap-2 rounded-2xl border border-lavender-border bg-white p-4 text-left shadow-card transition hover:border-lavender-cta hover:bg-lavender-wash"
         >
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-forest-deep">
@@ -69,13 +69,13 @@ export const SafetyPathCard: React.FC<SafetyPathCardProps> = ({
             24/7 free, confidential helpline
           </span>
           <span className="text-xs text-forest-muted">
-            Samaritans 116 123 (free, 24/7)
+            National helpline: 0800 765 4XX (free, 24/7)
           </span>
         </button>
 
         <button
           type="button"
-          onClick={() => setCalledPlaceholder('Shout text support, 85258 [placeholder: check locally]')}
+          onClick={() => setCalledPlaceholder('Text support 85XXX [placeholder: check locally]')}
           className="flex flex-col items-start gap-2 rounded-2xl border border-pistachio bg-white p-4 text-left shadow-card transition hover:border-forest hover:bg-pistachio-wash"
         >
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-forest-deep">
@@ -83,7 +83,7 @@ export const SafetyPathCard: React.FC<SafetyPathCardProps> = ({
             Prefer texting instead of calling?
           </span>
           <span className="text-xs text-forest-muted">
-            Shout: text SHOUT to 85258
+            Text support: text HELP to 85XXX
           </span>
         </button>
       </div>
@@ -132,3 +132,4 @@ export const SafetyPathCard: React.FC<SafetyPathCardProps> = ({
     </section>
   );
 };
+
