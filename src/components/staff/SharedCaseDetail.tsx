@@ -1,413 +1,259 @@
-import React, { useState } from 'react';
-import {
-  AlertTriangle,
-  CalendarCheck,
-  CheckCircle2,
-  ClipboardCheck,
-  Eye,
-  History,
-  Lock,
-  ShieldAlert,
-  Sliders,
-} from 'lucide-react';
-import { DEPARTMENTS_META } from '../../data/seedData';
+import React, { useEffect, useRef, useState } from 'react';
+import { FolderOpen, Lock, ShieldAlert, UserCog } from 'lucide-react';
 import { useWaypointStore } from '../../store/useWaypointStore';
-import { DepartmentId, UrgencyTier } from '../../types/waypoint';
-import { UrgencyBadge } from '../common/UrgencyBadge';
+import { ActionStatus, BTN_QUIET, BTN_SECONDARY, NoticePanel, isOnCase, useActionStatus } from './caseShared';
+import { CaseActions, EmergencyDialog } from './CaseActions';
+import { CaseHeader } from './CaseHeader';
+import { CaseTimeline } from './CaseTimeline';
+import { CareTeamPanel } from './CareTeamPanel';
+import { ConsentLens } from './ConsentLens';
+import { ReferralDialog } from './ReferralDialog';
+import { TaskPanel } from './TaskPanel';
 
-export const SharedCaseDetail: React.FC = () => {
+/** Width of the element itself (not the viewport), so the layout also works in a narrow split-screen column. */
+function useWide(ref: React.RefObject<HTMLElement>, threshold: number): boolean {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWide(el.getBoundingClientRect().width >= threshold);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref, threshold]);
+  return wide;
+}
+
+/** True when the viewport is at least px tall, so a sticky header never eats a short screen. */
+function useMinHeight(px: number): boolean {
+  const query = `(min-height: ${px}px)`;
+  const [ok, setOk] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(query).matches);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia(query);
+    const on = () => setOk(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [query]);
+  return ok;
+}
+
+const URGENCY_RANK: Record<string, number> = { safety: 4, severe: 3, moderate: 2, mild: 1 };
+
+const CaseWorkspace: React.FC<{ wide: boolean }> = ({ wide }) => {
+  const tall = useMinHeight(800);
+  const store = useWaypointStore();
   const {
     cases,
-    counsellors,
     selectedStaffCaseId,
-    rulesConfig,
-    staffConfirmSevereBooking,
-    staffOverrideCase,
-    staffRecordPassportView,
-  } = useWaypointStore();
+    activeStaff,
+    getViewForActiveStaff,
+    overlapFlagsByCase,
+    referrals,
+    tasks,
+    simulatedNow,
+  } = store;
 
-  const student = cases.find((c) => c.id === selectedStaffCaseId) ?? cases[0];
+  const [referOpen, setReferOpen] = useState(false);
+  const [emergencyOpen, setEmergencyOpen] = useState(false);
+  const [status, report] = useActionStatus();
 
-  const [overrideUrgency, setOverrideUrgency] = useState<UrgencyTier>(student.urgency);
-  const [overrideTeam, setOverrideTeam] = useState<DepartmentId>(student.assignedTeam);
-  const [overrideSlotId, setOverrideSlotId] = useState<string>('');
-  const [overrideReason, setOverrideReason] = useState('');
-  const [overrideError, setOverrideError] = useState<string | null>(null);
-  const [overrideSaved, setOverrideSaved] = useState(false);
+  const c = cases.find((x) => x.id === selectedStaffCaseId);
+  const caseId = c?.id;
+  const staffId = activeStaff?.id;
 
-  const [viewDept, setViewDept] = useState<DepartmentId>(student.assignedTeam);
-  const [viewFeedback, setViewFeedback] = useState<string | null>(null);
+  // Close dialogs when the user switches case or staff member.
+  useEffect(() => {
+    setReferOpen(false);
+    setEmergencyOpen(false);
+  }, [caseId, staffId]);
 
-  React.useEffect(() => {
-    setOverrideUrgency(student.urgency);
-    setOverrideTeam(student.assignedTeam);
-    setOverrideSlotId('');
-    setOverrideReason('');
-    setOverrideError(null);
-    setViewDept(student.assignedTeam);
-    setViewFeedback(null);
-  }, [student.id, student.urgency, student.assignedTeam]);
+  const accessibleCases = cases.filter((x) => isOnCase(getViewForActiveStaff(x.id)));
+  const firstAccessible = accessibleCases
+    .slice()
+    .sort((a, b) => (URGENCY_RANK[b.urgency] ?? 0) - (URGENCY_RANK[a.urgency] ?? 0))[0];
+  const openFirst = firstAccessible ? (
+    <button
+      type="button"
+      onClick={() => store.setSelectedStaffCaseId(firstAccessible.id)}
+      className={BTN_SECONDARY}
+    >
+      Open the first case for your team
+    </button>
+  ) : undefined;
 
-  const openSlots = counsellors.flatMap((c) =>
-    c.slots
-      .filter((s) => s.status !== 'booked')
-      .map((s) => ({ slot: s, counsellor: c }))
-  );
-
-  const consentedTeams = DEPARTMENTS_META.filter(
-    (d) => student.consentByDepartment[d.id]?.enabled
-  );
-
-  const canViewQuiz = student.consentToShareQuiz || consentedTeams.length > 0;
-
-  const handleOverrideSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!overrideReason.trim()) {
-      setOverrideError('A short reason is required for the audit trail before overriding.');
-      return;
-    }
-    setOverrideError(null);
-    staffOverrideCase(
-      student.id,
-      {
-        urgency: overrideUrgency,
-        assignedTeam: overrideTeam,
-        slotId: overrideSlotId || undefined,
-      },
-      overrideReason.trim()
+  if (!c) {
+    return (
+      <NoticePanel Icon={FolderOpen} title="Pick a case" action={openFirst}>
+        Each student has one shared case. You will see what they have chosen to share with your team, and nothing more.
+      </NoticePanel>
     );
-    setOverrideReason('');
-    setOverrideSaved(true);
-    setTimeout(() => setOverrideSaved(false), 3000);
-  };
+  }
 
-  const handleOpenPassport = () => {
-    const hasConsent = student.consentByDepartment[viewDept]?.enabled;
-    if (!hasConsent) {
-      setViewFeedback(
-        `Access blocked: ${student.name} has not granted Passport consent to ${
-          DEPARTMENTS_META.find((d) => d.id === viewDept)?.name
-        }.`
-      );
-      return;
-    }
-    staffRecordPassportView(student.id, viewDept, 'Dr. Priya Nair (Staff)');
-    setViewFeedback(
-      `Passport opened as ${
-        DEPARTMENTS_META.find((d) => d.id === viewDept)?.shortName
-      } — logged to student's "Who has seen what" audit.`
+  const view = getViewForActiveStaff(c.id);
+  if (!activeStaff || !view) {
+    return (
+      <NoticePanel Icon={UserCog} title="Choose who you are acting as">
+        What you can see depends on your team, so pick a staff member first.
+      </NoticePanel>
     );
-  };
+  }
+
+  // Not on this case and no emergency grant: no name, no tier, nothing about the student.
+  if (!isOnCase(view)) {
+    return (
+      <>
+        <NoticePanel Icon={Lock} title="Your team is not on this case" action={openFirst}>
+          A team joins when someone refers the student to it with the student&apos;s agreement.
+        </NoticePanel>
+        <div className="mt-3 text-center">
+          <button type="button" onClick={() => setEmergencyOpen(true)} className={BTN_QUIET}>
+            <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+            Request emergency access
+          </button>
+        </div>
+        <ActionStatus status={status} className="mt-2" />
+        <EmergencyDialog
+          anonymous
+          open={emergencyOpen}
+          onClose={() => setEmergencyOpen(false)}
+          c={c}
+          staff={activeStaff}
+          onDone={report}
+          fallbackFocusId="staff-tabpanel"
+        />
+      </>
+    );
+  }
+  const staff = activeStaff;
+  const myInvolvement = c.involvements.find((i) => i.team === staff.team);
+  const canWrite = (!!myInvolvement && myInvolvement.status === 'active') || view.emergencyAccessActive;
+  const writeBlockedReason =
+    view.involvedAs === 'invited'
+      ? `${staff.name}'s team has been invited. Accept the referral in the Care team panel to start adding to the timeline.`
+      : `${staff.name}'s team (${staff.title}) is not actively involved in this case, so notes and contact logs are switched off. A referral, or emergency access, would open them.`;
+
+  const caseReferrals = referrals.filter((r) => r.caseId === c.id);
+  const retellsAvoided = caseReferrals.filter((r) => r.status === 'accepted' && r.handoverNote.trim().length > 0).length;
+  const flags = overlapFlagsByCase[c.id] ?? [];
+  const canRefer = canWrite && c.status !== 'resolved';
+
+  const lens = (
+    <ConsentLens
+      key={`lens-${c.id}-${staff.id}`}
+      c={c}
+      view={view}
+      staff={staff}
+      simulatedNow={simulatedNow}
+      onRequestEmergency={() => setEmergencyOpen(true)}
+      onRecordView={() => store.staffRecordPassportView(c.id)}
+    />
+  );
+  const timeline = (
+    <CaseTimeline
+      key={`tl-${c.id}-${staff.id}`}
+      c={c}
+      view={view}
+      staff={staff}
+      referrals={caseReferrals}
+      simulatedNow={simulatedNow}
+      canWrite={canWrite}
+      writeBlockedReason={writeBlockedReason}
+      addTimelineNote={store.addTimelineNote}
+      logOutreach={store.logOutreach}
+    />
+  );
+  const team = (
+    <CareTeamPanel
+      key={`team-${c.id}-${staff.id}`}
+      c={c}
+      view={view}
+      staff={staff}
+      referrals={caseReferrals}
+      flags={flags}
+      simulatedNow={simulatedNow}
+      canRefer={canRefer}
+      onRefer={() => setReferOpen(true)}
+      transferLead={store.transferLead}
+      respondToReferral={store.respondToReferral}
+      setInvolvementNextAction={store.setInvolvementNextAction}
+    />
+  );
+  const taskPanel = (
+    <TaskPanel
+      key={`tasks-${c.id}-${staff.id}`}
+      c={c}
+      view={view}
+      staff={staff}
+      tasks={tasks}
+      simulatedNow={simulatedNow}
+      canWrite={canWrite}
+      addTask={store.addTask}
+      completeTask={store.completeTask}
+    />
+  );
+  const actions = (
+    <CaseActions
+      key={`act-${c.id}-${staff.id}`}
+      c={c}
+      view={view}
+      staff={staff}
+      canWrite={canWrite}
+      emergencyOpen={emergencyOpen}
+      onEmergencyOpenChange={setEmergencyOpen}
+    />
+  );
 
   return (
-    <div className="space-y-5 rounded-3xl border border-cream-border bg-white p-5 shadow-editorial sm:p-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-cream-border pb-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="font-serif text-2xl font-semibold text-forest-deep">{student.name}</h3>
-            <UrgencyBadge urgency={student.urgency} context="staff" />
-          </div>
-          <p className="mt-1 text-xs text-forest-muted">
-            {student.year} · {student.program} · Assigned:{' '}
-            <strong className="text-forest-deep">
-              {DEPARTMENTS_META.find((d) => d.id === student.assignedTeam)?.name}
-            </strong>
-          </p>
-        </div>
-
-        {student.urgency === 'severe' && student.booking && !student.booking.humanConfirmedByStaff && (
-          <button
-            type="button"
-            onClick={() => staffConfirmSevereBooking(student.id)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-3.5 py-2 text-xs font-semibold text-cream shadow-card hover:bg-forest-hover"
-          >
-            <ClipboardCheck className="h-4 w-4 text-butter" aria-hidden="true" />
-            Confirm same-day human follow-up
-          </button>
-        )}
-
-        {student.booking?.humanConfirmedByStaff && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-pistachio bg-pistachio-wash px-3 py-1 text-xs font-semibold text-pistachio-ink">
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Confirmed by {student.booking.humanConfirmedByName}
-          </span>
-        )}
+    <div className="space-y-4">
+      <div className={wide && tall ? 'sticky top-20 z-20' : undefined}>
+        <CaseHeader c={c} view={view} retellsAvoided={retellsAvoided} onConfirmSevere={() => report(store.staffConfirmSevereBooking(c.id, staff.name))} />
       </div>
 
-      {/* Consent-Gated Summary & Quiz Outcome */}
-      <div className="rounded-2xl border border-cream-border bg-cream-linen p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-forest-deep">
-            Consent-Based Summary (Tell-It-Once Passport)
-          </span>
-          <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-forest-muted">
-            {consentedTeams.length} team(s) consented
-          </span>
-        </div>
+      <ActionStatus status={status} />
 
-        {!student.quizCompleted && !student.passportSummary ? (
-          <p className="mt-2 text-xs text-forest-muted">
-            Student has not completed a check-in yet.
-          </p>
-        ) : !canViewQuiz ? (
-          <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-rose-border bg-rose-wash p-3.5 text-xs text-rose-ink">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              <strong>Consent withheld:</strong> {student.name} chose not to share check-in details
-              with staff yet. Only basic scheduling status is visible.
-            </span>
-          </div>
-        ) : (
-          <div className="mt-2.5 space-y-3">
-            <p className="text-sm leading-relaxed text-forest-deep">{student.passportSummary}</p>
-
-            {student.triageResult && (
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded-full border border-lavender-border bg-lavender-wash px-3 py-1 font-semibold text-lavender-ink tabular-nums">
-                  Score: {student.triageResult.score}/{student.triageResult.maxScore}
-                </span>
-                <span className="rounded-full border border-pistachio bg-pistachio-wash px-3 py-1 font-semibold text-pistachio-ink">
-                  Route: {student.triageResult.recommendedChannel.replace(/_/g, ' ')}
-                </span>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2 border-t border-cream-border pt-3">
-              <label htmlFor="passport-dept-select" className="text-xs font-medium text-forest-muted">
-                Simulate team access as:
-              </label>
-              <select
-                id="passport-dept-select"
-                value={viewDept}
-                onChange={(e) => setViewDept(e.target.value as DepartmentId)}
-                className="rounded-xl border border-eucalyptus-input bg-white px-2.5 py-1.5 text-xs text-forest-deep"
-              >
-                {DEPARTMENTS_META.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.shortName}{' '}
-                    {student.consentByDepartment[d.id]?.enabled ? '(Consented)' : '(Locked)'}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={handleOpenPassport}
-                className="inline-flex items-center gap-1 rounded-xl bg-forest px-3 py-1.5 text-xs font-semibold text-cream hover:bg-forest-hover"
-              >
-                <Eye className="h-3.5 w-3.5 text-pistachio" aria-hidden="true" />
-                Log Passport view
-              </button>
-            </div>
-            {viewFeedback && (
-              <p className="text-xs font-semibold text-lavender-ink">{viewFeedback}</p>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Booking & Bridge Check-in History */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-pistachio bg-pistachio-wash p-4">
-          <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-pistachio-ink">
-            <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Booking & Handoffs
-          </h4>
-          {student.booking ? (
-            <div className="mt-2 text-sm text-forest-deep">
-              <div className="font-semibold">{student.booking.slotLabel}</div>
-              <div className="text-xs text-forest-muted">
-                with {student.booking.counsellorName}
-                {student.booking.isEmergencySlot ? ' · Reserved emergency slot' : ''}
-              </div>
-            </div>
-          ) : student.suggestedSlot ? (
-            <div className="mt-2 text-xs text-forest-deep">
-              Suggested (awaiting student tap): <strong>{student.suggestedSlot.slotLabel}</strong>
-            </div>
-          ) : (
-            <div className="mt-2 text-xs text-forest-muted">
-              No 1-to-1 booking ({student.status.replace(/_/g, ' ')})
-            </div>
-          )}
-
-          {student.handoffs.length > 0 && (
-            <div className="mt-3 border-t border-pistachio pt-2.5">
-              <div className="text-[11px] font-semibold text-pistachio-ink">Department Handoffs</div>
-              <ul className="mt-1 space-y-1 text-xs text-forest-deep">
-                {student.handoffs.map((h) => (
-                  <li key={h.id}>
-                    {h.fromTeam} → <strong>{h.toTeam}</strong>: {h.reason}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-2xl border border-cream-border bg-cream p-4">
-          <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-forest-deep">
-            <ShieldAlert className="h-3.5 w-3.5 text-lavender-cta" aria-hidden="true" />
-            Bridge Check-Ins ({student.checkIns.length})
-          </h4>
-          {student.checkIns.length === 0 ? (
-            <p className="mt-2 text-xs text-forest-muted">No bridge check-ins yet.</p>
-          ) : (
-            <ul className="mt-2 space-y-1.5 text-xs">
-              {student.checkIns.slice(0, 4).map((chk) => (
-                <li
-                  key={chk.id}
-                  className="rounded-xl border border-cream-border bg-white px-2.5 py-1.5 text-forest-deep"
-                >
-                  <strong className="capitalize">{chk.feeling}</strong>
-                  {chk.note ? ` — ${chk.note}` : ''}
-                  {chk.escalatedTo && (
-                    <span className="ml-1.5 font-semibold text-terracotta-ink">(Escalated)</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-
-      {/* Staff Override Controls — Muted Lavender Colour Block */}
-      <form
-        onSubmit={handleOverrideSubmit}
-        className="rounded-2xl border border-lavender-border bg-lavender-wash p-4 sm:p-5"
-      >
-        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-lavender-ink">
-          <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
-          Human Override Controls (Logged to Audit Trail)
-        </div>
-
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <div>
-            <label htmlFor="ovr-urgency" className="block text-[11px] font-semibold text-forest-deep">
-              Urgency tier
-            </label>
-            <select
-              id="ovr-urgency"
-              value={overrideUrgency}
-              onChange={(e) => setOverrideUrgency(e.target.value as UrgencyTier)}
-              className="mt-1 w-full rounded-xl border border-eucalyptus-input bg-white px-2.5 py-1.5 text-xs text-forest-deep"
-            >
-              {(['mild', 'moderate', 'severe', 'safety'] as UrgencyTier[]).map((u) => (
-                <option key={u} value={u}>
-                  {rulesConfig.tierLabels[u].staffBadge}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="ovr-team" className="block text-[11px] font-semibold text-forest-deep">
-              Assigned team
-            </label>
-            <select
-              id="ovr-team"
-              value={overrideTeam}
-              onChange={(e) => setOverrideTeam(e.target.value as DepartmentId)}
-              className="mt-1 w-full rounded-xl border border-eucalyptus-input bg-white px-2.5 py-1.5 text-xs text-forest-deep"
-            >
-              {DEPARTMENTS_META.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="ovr-slot" className="block text-[11px] font-semibold text-forest-deep">
-              Reassign slot (optional)
-            </label>
-            <select
-              id="ovr-slot"
-              value={overrideSlotId}
-              onChange={(e) => setOverrideSlotId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-eucalyptus-input bg-white px-2.5 py-1.5 text-xs text-forest-deep"
-            >
-              <option value="">Keep current slot</option>
-              {openSlots.map(({ slot, counsellor }) => (
-                <option key={slot.id} value={slot.id}>
-                  {slot.dayLabel} {slot.timeLabel} · {counsellor.name}
-                  {slot.reservedForEmergency ? ' (Emergency)' : ''}
-                </option>
-              ))}
-            </select>
+      {wide ? (
+        <div className="grid items-start gap-4" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)' }}>
+          <div className="space-y-4">{timeline}</div>
+          <div className="space-y-4">
+            {lens}
+            {team}
+            {taskPanel}
+            {actions}
           </div>
         </div>
-
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <input
-            type="text"
-            aria-label="Override reason (required)"
-            value={overrideReason}
-            onChange={(e) => {
-              setOverrideReason(e.target.value);
-              setOverrideError(null);
-            }}
-            placeholder="Required reason for override (e.g., Duty clinician phone check confirmed priority slot)..."
-            className="flex-1 rounded-xl border border-eucalyptus-input bg-white px-3 py-2 text-xs text-forest-deep placeholder:text-forest-subtle"
-          />
-          <button
-            type="submit"
-            className="rounded-xl bg-lavender-cta px-4 py-2 text-xs font-semibold text-white hover:bg-lavender-hover"
-          >
-            Apply override
-          </button>
+      ) : (
+        <div className="space-y-4">
+          {lens}
+          {timeline}
+          {team}
+          {taskPanel}
+          {actions}
         </div>
+      )}
 
-        {overrideError && (
-          <p role="alert" className="mt-2 flex items-center gap-1 text-xs font-semibold text-terracotta-ink">
-            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-            {overrideError}
-          </p>
-        )}
-        {overrideSaved && (
-          <p role="status" className="mt-2 text-xs font-semibold text-pistachio-ink">
-            Override applied and recorded in audit trail.
-          </p>
-        )}
-      </form>
+      <ReferralDialog
+        open={referOpen}
+        onClose={() => setReferOpen(false)}
+        c={c}
+        staff={staff}
+        referrals={caseReferrals}
+        createReferral={store.createReferral}
+        onSent={report}
+      />
+    </div>
+  );
+};
 
-      {/* Audit Trail */}
-      <div className="rounded-2xl border border-cream-border bg-cream-linen p-4">
-        <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-forest-deep">
-          <History className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
-          Audit Trail ({student.auditTrail.length})
-        </h4>
-        {student.auditTrail.length === 0 ? (
-          <p className="mt-2 text-xs text-forest-muted">No routing or booking events logged yet.</p>
-        ) : (
-          <ul className="mt-2.5 space-y-2">
-            {student.auditTrail.map((aud) => (
-              <li
-                key={aud.id}
-                className="rounded-xl border border-cream-border bg-white px-3.5 py-2.5 text-xs"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-1">
-                  <span className="font-semibold text-forest-deep">{aud.action}</span>
-                  <span className="text-[11px] text-forest-subtle">
-                    {aud.actor} ·{' '}
-                    {new Date(aud.timestamp).toLocaleString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: 'numeric',
-                      minute: '2-digit',
-                    })}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-forest-muted">{aud.details}</p>
-                {aud.reason && (
-                  <p className="mt-0.5 font-semibold text-lavender-ink">Reason: {aud.reason}</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+export const SharedCaseDetail: React.FC = () => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const wide = useWide(rootRef, 860);
+  return (
+    <div ref={rootRef} data-testid="shared-case-detail">
+      <CaseWorkspace wide={wide} />
     </div>
   );
 };

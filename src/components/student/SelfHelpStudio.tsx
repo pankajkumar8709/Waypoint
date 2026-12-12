@@ -393,7 +393,7 @@ export const SelfHelpStudio: React.FC = () => {
                 Optional: Cool water splash on face/wrists
               </h3>
             </div>
-            <span className="rounded-full border border-butter-border bg-white px-2.5 py-0.5 text-[11px] font-semibold text-butter-ink">
+            <span className="rounded-full border border-butter-border bg-white px-2.5 py-0.5 text-xs font-semibold text-butter-ink">
               Pending clinician review
             </span>
           </div>

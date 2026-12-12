@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { BarChart3, Info } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
 import { calculateWaitTimeModel } from '../../engine/simulator';
 import { useWaypointStore } from '../../store/useWaypointStore';
 
@@ -24,11 +24,11 @@ export const WaitTimeSimulator: React.FC = () => {
             Wait-Time Impact Simulator
           </span>
           <h2 className="mt-2.5 font-serif text-2xl font-semibold text-forest-deep sm:text-3xl">
-            Same counsellors, dramatically shorter wait
+            Same counsellors, shorter wait (illustrative)
           </h2>
           <p className="mt-1 text-sm text-forest-muted">
             Adjust capacity and referral demand to see how Smart Backfill and Stepped-Care Routing
-            reduce the 3-week baseline wait without hiring extra headcount.
+            change the modelled wait. The numbers rest on illustrative assumptions, not measured results.
           </p>
         </div>
 
@@ -40,6 +40,9 @@ export const WaitTimeSimulator: React.FC = () => {
           <div className="text-xs font-semibold text-pistachio-ink tabular-nums">
             {result.daysSaved} days faster ({result.percentReduction}% reduction)
           </div>
+          <p className="mt-1.5 text-xs font-semibold text-forest-deep">
+            Illustrative model with invented parameters, not a prediction.
+          </p>
         </div>
       </div>
 
@@ -58,7 +61,7 @@ export const WaitTimeSimulator: React.FC = () => {
             </div>
             <div className="mt-1.5 h-7 w-full overflow-hidden rounded-full bg-cream-linen">
               <div
-                className="flex h-full items-center justify-end rounded-full bg-terracotta-cta px-3 text-[11px] font-bold text-white transition-all duration-300"
+                className="flex h-full items-center justify-end rounded-full bg-terracotta-cta px-3 text-xs font-bold text-white transition-all duration-300"
                 style={{ width: `${Math.max(12, baselineWidthPct)}%` }}
               >
                 {result.baselineWaitDays}d
@@ -77,7 +80,7 @@ export const WaitTimeSimulator: React.FC = () => {
             </div>
             <div className="mt-1.5 h-7 w-full overflow-hidden rounded-full bg-cream-linen">
               <div
-                className="flex h-full items-center justify-end rounded-full bg-forest px-3 text-[11px] font-bold text-butter transition-all duration-300"
+                className="flex h-full items-center justify-end rounded-full bg-forest px-3 text-xs font-bold text-butter transition-all duration-300"
                 style={{ width: `${Math.max(10, improvedWidthPct)}%` }}
               >
                 {result.improvedWaitDays}d
@@ -131,7 +134,7 @@ export const WaitTimeSimulator: React.FC = () => {
 
           <div>
             <div className="flex justify-between text-xs font-semibold text-forest-deep">
-              <label htmlFor="sim-referrals">Weekly student referrals (+40% surge)</label>
+              <label htmlFor="sim-referrals">Weekly student referrals</label>
               <span className="tabular-nums">{simulatorParams.weeklyReferrals} / week</span>
             </div>
             <input

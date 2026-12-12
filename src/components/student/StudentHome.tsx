@@ -10,6 +10,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Users,
   X,
 } from 'lucide-react';
 import { DEPARTMENTS_META } from '../../data/seedData';
@@ -18,6 +19,7 @@ import { CheckInFeeling } from '../../types/waypoint';
 import { BotanicalHeaderArt } from '../common/BotanicalIllustrations';
 import { UrgencyBadge } from '../common/UrgencyBadge';
 import { SafetyPathCard } from './SafetyPathCard';
+import { deptName, firstNameOf, fmtDayDateTime, fmtDateTime, getNextSteps, plural, teamCounts } from './studentFormat';
 
 interface StudentHomeProps {
   onNavigate: (tab: StudentSubTab) => void;
@@ -49,6 +51,7 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
     acceptBackfillOffer,
     declineBackfillOffer,
     setQuizDraft,
+    simulatedNow,
   } = useWaypointStore();
 
   const [showReschedule, setShowReschedule] = useState(false);
@@ -83,7 +86,7 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
         'Immediate care options opened and duty staff have been alerted right away.'
       );
     } else {
-      setCheckInToast('Check-in saved. We are glad to keep checking in with you.');
+      setCheckInToast('Check-in saved. Thank you for letting us know.');
     }
     setTimeout(() => setCheckInToast(null), 5000);
   };
@@ -95,6 +98,61 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
       ? 'border-pistachio bg-pistachio-wash'
       : 'border-cream-border bg-white';
 
+  const careCounts = teamCounts(activeStudent);
+  const nextStep = getNextSteps(activeStudent, simulatedNow)[0];
+  const leadInv = activeStudent.involvements.find((i) => i.role === 'lead' && i.status !== 'declined');
+
+  const careTeamCard =
+    careCounts.involved > 0 ? (
+      <section
+        aria-labelledby="home-careteam-heading"
+        className="rounded-3xl border border-forest bg-white p-5 shadow-editorial sm:p-7"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-pistachio-ink">
+              <Users className="h-4 w-4" aria-hidden="true" />
+              Your care team
+            </span>
+            <h2 id="home-careteam-heading" className="font-serif text-2xl font-semibold text-forest-deep">
+              {plural(careCounts.involved, 'team')} {careCounts.involved === 1 ? 'is' : 'are'} working from one plan
+              {careCounts.waiting > 0 ? `, ${careCounts.waiting} waiting to hear back` : ''}
+            </h2>
+            <p className="text-sm text-forest-muted">
+              You only need to tell your story once.
+              {leadInv ? ` ${firstNameOf(leadInv.staffName)} from ${deptName(leadInv.team)} is your main contact.` : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('careteam')}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-semibold text-cream shadow-card hover:bg-forest-hover"
+          >
+            See your care team
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="mt-4 rounded-2xl bg-pistachio-wash p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-pistachio-ink">What happens next</p>
+          {nextStep ? (
+            <p className="mt-1 text-base font-semibold text-forest-deep">
+              {nextStep.what}
+              <span className="font-normal">
+                {' '}
+                on <time dateTime={nextStep.whenIso}>{fmtDayDateTime(nextStep.whenIso)}</time>, with{' '}
+                {firstNameOf(nextStep.staffName)} from {deptName(nextStep.team)}.
+              </span>
+            </p>
+          ) : (
+            <p className="mt-1 text-base text-forest-deep">
+              {careCounts.waiting > 0
+                ? 'We are waiting to hear back from a team. Nothing is needed from you.'
+                : 'Nothing is needed from you right now.'}
+            </p>
+          )}
+        </div>
+      </section>
+    ) : null;
   return (
     <div className="space-y-6">
       {/* Pending Backfill Offer Banner */}
@@ -108,13 +166,13 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-forest px-3 py-1 text-xs font-semibold text-butter">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                Earlier slot just opened · Smart Backfill
+                An earlier time has opened up
               </span>
               <h3 className="mt-2.5 font-serif text-xl font-semibold text-forest-deep sm:text-2xl">
                 Move up to {pendingOffer.slotLabel} with {pendingOffer.counsellorName}?
               </h3>
               <p className="mt-1 text-xs text-forest-muted">
-                Someone cancelled this slot, and you were matched first. Previously:{' '}
+                Another time has opened up, and you were first in line. Previously:{' '}
                 <strong className="text-forest-deep">{pendingOffer.previousStudentBookingLabel}</strong>.
               </p>
             </div>
@@ -122,15 +180,15 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => acceptBackfillOffer(pendingOffer.id)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2.5 text-xs font-semibold text-cream shadow-card hover:bg-forest-hover"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 min-h-[44px] py-2.5 text-sm font-semibold text-cream shadow-card hover:bg-forest-hover"
               >
                 <CheckCircle2 className="h-4 w-4 text-pistachio" aria-hidden="true" />
-                One-tap accept
+                Accept this time
               </button>
               <button
                 type="button"
                 onClick={() => declineBackfillOffer(pendingOffer.id)}
-                className="rounded-xl border border-eucalyptus-input bg-white px-4 py-2.5 text-xs font-semibold text-forest-deep hover:bg-cream"
+                className="rounded-xl border border-eucalyptus-input bg-white px-4 min-h-[44px] py-2.5 text-sm font-semibold text-forest-deep hover:bg-cream"
               >
                 No thanks
               </button>
@@ -163,20 +221,22 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => onNavigate('tips')}
-              className="rounded-xl bg-forest px-4 py-2.5 text-xs font-semibold text-cream hover:bg-forest-hover"
+              className="rounded-xl bg-forest px-4 min-h-[44px] py-2.5 text-sm font-semibold text-cream hover:bg-forest-hover"
             >
               Open calming tools
             </button>
             <button
               type="button"
               onClick={() => submitBridgeCheckIn(activeStudent.id, 'urgent')}
-              className="rounded-xl border border-rose-border bg-rose-wash px-4 py-2.5 text-xs font-semibold text-rose-ink hover:bg-rose/40"
+              className="rounded-xl border border-rose-border bg-rose-wash px-4 min-h-[44px] py-2.5 text-sm font-semibold text-rose-ink hover:bg-rose/40"
             >
               Show talk-now helplines again
             </button>
           </div>
         </section>
       )}
+
+      {activeStudent.quizCompleted && careTeamCard}
 
       {/* Pre-quiz Front Door Welcome Hero — Deep Forest Editorial Block */}
       {!activeStudent.quizCompleted && (
@@ -222,6 +282,8 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
         </section>
       )}
 
+      {!activeStudent.quizCompleted && careTeamCard}
+
       {/* Post-Quiz Outcome & Care Plan */}
       {activeStudent.quizCompleted && activeStudent.triageResult && activeStudent.urgency !== 'safety' && (
         <section className={`rounded-3xl border p-6 shadow-editorial sm:p-8 ${outcomeSurfaceClass}`}>
@@ -243,7 +305,7 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
                 setQuizDraft((p) => ({ ...p, step: 0 }));
                 onNavigate('quiz');
               }}
-              className="rounded-xl border border-eucalyptus-input bg-white px-3.5 py-2 text-xs font-semibold text-forest-deep hover:bg-cream-linen"
+              className="rounded-xl border border-eucalyptus-input bg-white px-3.5 min-h-[44px] py-2 text-sm font-semibold text-forest-deep hover:bg-cream-linen"
             >
               Retake check-in
             </button>
@@ -253,7 +315,7 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
           <div className="mt-5 rounded-2xl border border-lavender-border bg-lavender-wash p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-lavender-ink">
-                Stepped-Care Match · Why we routed you here
+                Why we suggested this
               </span>
               <span className="rounded-full border border-lavender-border bg-white px-3 py-0.5 text-xs font-semibold text-forest-deep">
                 {CHANNEL_NAMES[activeStudent.triageResult.recommendedChannel] ??
@@ -278,7 +340,7 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
                 <button
                   type="button"
                   onClick={() => onNavigate('tips')}
-                  className="mt-3.5 inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2 text-xs font-semibold text-cream hover:bg-forest-hover"
+                  className="mt-3.5 inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 min-h-[44px] py-2 text-sm font-semibold text-cream hover:bg-forest-hover"
                 >
                   Open calming studio
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -291,14 +353,14 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
                 </h3>
                 <p className="mt-1 text-xs text-forest-muted">
                   {activeStudent.reminderScheduledFor
-                    ? 'Reminder scheduled! We will send a gentle check-in in a few days.'
+                    ? 'Reminder set. We will send a gentle check-in in a few days.'
                     : 'Want us to nudge you gently in 3 days to see how you are holding up?'}
                 </p>
                 {!activeStudent.reminderScheduledFor && (
                   <button
                     type="button"
                     onClick={() => scheduleMildReminder(activeStudent.id)}
-                    className="mt-3.5 inline-flex items-center gap-1.5 rounded-xl border border-eucalyptus-input bg-white px-4 py-2 text-xs font-semibold text-forest-deep hover:bg-cream"
+                    className="mt-3.5 inline-flex items-center gap-1.5 rounded-xl border border-eucalyptus-input bg-white px-4 min-h-[44px] py-2 text-sm font-semibold text-forest-deep hover:bg-cream"
                   >
                     <Clock className="h-3.5 w-3.5 text-forest" aria-hidden="true" />
                     Check in again in 3 days
@@ -333,12 +395,12 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2.5 text-sm font-semibold text-cream shadow-card hover:bg-forest-hover"
                   >
                     <CalendarCheck2 className="h-4 w-4 text-butter" aria-hidden="true" />
-                    Confirm with one tap
+                    Confirm this time
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowReschedule((s) => !s)}
-                    className="rounded-xl border border-eucalyptus-input bg-white px-4 py-2.5 text-xs font-semibold text-forest-deep hover:bg-cream"
+                    className="rounded-xl border border-eucalyptus-input bg-white px-4 min-h-[44px] py-2.5 text-sm font-semibold text-forest-deep hover:bg-cream"
                   >
                     See other times
                   </button>
@@ -358,7 +420,7 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
                       {activeStudent.urgency === 'severe' ? 'Priority slot held' : 'Confirmed session'}
                     </span>
                     {activeStudent.booking.isEmergencySlot && (
-                      <span className="rounded-full bg-lavender-wash px-3 py-0.5 text-[11px] font-semibold text-lavender-ink">
+                      <span className="rounded-full bg-lavender-wash px-3 py-0.5 text-xs font-semibold text-lavender-ink">
                         Reserved rapid slot
                       </span>
                     )}
@@ -384,7 +446,7 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
                   <button
                     type="button"
                     onClick={() => setShowReschedule((s) => !s)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-eucalyptus-input bg-cream-linen px-3.5 py-2 text-xs font-semibold text-forest-deep hover:bg-cream"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-eucalyptus-input bg-cream-linen px-3.5 min-h-[44px] py-2 text-sm font-semibold text-forest-deep hover:bg-cream"
                   >
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     Reschedule
@@ -397,7 +459,7 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
                         "Student tapped 'I'm fine / Cancel' (triggers Smart Backfill)"
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-terracotta-border bg-terracotta-wash px-3.5 py-2 text-xs font-semibold text-terracotta-ink hover:bg-rose-wash"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-terracotta-border bg-terracotta-wash px-3.5 min-h-[44px] py-2 text-sm font-semibold text-terracotta-ink hover:bg-rose-wash"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                     I’m fine · Cancel slot
@@ -417,15 +479,14 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
                 <button
                   type="button"
                   onClick={() => setShowReschedule(false)}
-                  className="text-xs font-semibold text-forest-muted hover:text-forest-deep"
+                  className="min-h-[44px] px-2 text-sm font-semibold text-forest-muted hover:text-forest-deep"
                 >
                   Close
                 </button>
               </div>
               {availableRescheduleSlots.length === 0 ? (
                 <p className="mt-2 text-xs text-forest-muted">
-                  No additional times open right now—staying on your current slot keeps you
-                  eligible for Smart Backfill if someone cancels.
+                  No additional times open right now—staying on your current time is fine.
                 </p>
               ) : (
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -437,7 +498,7 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
                         rescheduleBooking(activeStudent.id, slot.id);
                         setShowReschedule(false);
                       }}
-                      className="flex items-center justify-between rounded-xl border border-cream-border bg-white px-3.5 py-2.5 text-left text-xs transition hover:border-forest hover:bg-pistachio-wash"
+                      className="flex items-center justify-between rounded-xl border border-cream-border bg-white min-h-[44px] px-3.5 py-2.5 text-left text-sm transition hover:border-forest hover:bg-pistachio-wash"
                     >
                       <div>
                         <div className="font-semibold text-forest-deep">
@@ -462,14 +523,13 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
         <div className="space-y-1">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-lavender-ink">
             <HeartPulse className="h-4 w-4" aria-hidden="true" />
-            Bridge Support While You Wait
+            While you wait
           </span>
           <h2 className="font-serif text-2xl font-semibold text-forest-deep">
             How are you today?
           </h2>
           <p className="text-xs text-forest-muted">
-            One tap updates your care team. If things get harder while you wait, we automatically
-            raise your priority and look for an earlier slot.
+            One tap lets your care team know. If things get harder while you wait, we will raise your priority and look for an earlier time.
           </p>
         </div>
 
@@ -500,7 +560,7 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
               key={btn.id}
               type="button"
               onClick={() => handleBridgeTap(btn.id)}
-              className={`rounded-2xl border px-3.5 py-3.5 text-center text-xs font-semibold shadow-card transition ${btn.style}`}
+              className={`rounded-2xl border px-3.5 min-h-[44px] py-3.5 text-center text-sm font-semibold shadow-card transition ${btn.style}`}
             >
               {btn.label}
             </button>
@@ -513,15 +573,15 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
             aria-label="Optional check-in note"
             value={checkInNote}
             onChange={(e) => setCheckInNote(e.target.value)}
-            placeholder="Optional quick note before tapping (e.g., slept 3 hours last night)..."
-            className="w-full rounded-xl border border-eucalyptus-input bg-white px-3.5 py-2.5 text-xs text-forest-deep placeholder:text-forest-subtle focus:outline-none"
+            placeholder="Add a short note if you like, for example: slept 3 hours last night"
+            className="w-full rounded-xl border border-eucalyptus-input bg-white px-3.5 py-2.5 text-xs text-forest-deep placeholder:text-forest-muted"
           />
         </div>
 
         {checkInToast && (
           <div
             role="status"
-            className="mt-3 rounded-xl border border-pistachio bg-pistachio-wash px-3.5 py-2.5 text-xs font-semibold text-pistachio-ink"
+            className="mt-3 rounded-xl border border-pistachio bg-pistachio-wash px-3.5 min-h-[44px] py-2.5 text-sm font-semibold text-pistachio-ink"
           >
             {checkInToast}
           </div>
@@ -533,9 +593,8 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
             Your check-in history
           </h3>
           {activeStudent.checkIns.length === 0 ? (
-            <p className="mt-2 text-xs text-forest-subtle">
-              No bridge check-ins recorded yet. Tap a mood button above or advance simulated time
-              in Demo Controls.
+            <p className="mt-2 text-xs text-forest-muted">
+              You have not checked in here yet. Tap one of the options above whenever you like.
             </p>
           ) : (
             <ul className="mt-2.5 space-y-2">
@@ -556,18 +615,13 @@ export const StudentHome: React.FC<StudentHomeProps> = ({ onNavigate }) => {
                     </span>
                     {chk.note && <span className="ml-2 text-forest-muted">— "{chk.note}"</span>}
                     {chk.escalatedTo && (
-                      <span className="ml-2 rounded-full bg-terracotta-wash px-2.5 py-0.5 text-[11px] font-semibold text-terracotta-ink">
-                        Auto-escalated
+                      <span className="ml-2 rounded-full bg-terracotta-wash px-2.5 py-0.5 text-xs font-semibold text-terracotta-ink">
+                        We raised your priority
                       </span>
                     )}
                   </div>
-                  <span className="text-forest-subtle">
-                    {new Date(chk.timestamp).toLocaleString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: 'numeric',
-                      minute: '2-digit',
-                    })}
+                  <span className="text-forest-muted">
+                    {fmtDateTime(chk.timestamp)}
                   </span>
                 </li>
               ))}

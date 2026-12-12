@@ -5,8 +5,10 @@ import {
   Mail,
   ShieldCheck,
   Sparkles,
+  Users,
 } from 'lucide-react';
 import { StudentSubTab, useWaypointStore } from '../../store/useWaypointStore';
+import { CareTeamView } from './CareTeamView';
 import { CheckInQuiz } from './CheckInQuiz';
 import { MessagesPanel } from './MessagesPanel';
 import { SelfHelpStudio } from './SelfHelpStudio';
@@ -32,7 +34,12 @@ export const StudentShell: React.FC = () => {
   ).length;
 
   const navItems: { id: StudentSubTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'home', label: 'My Care', icon: <Home className="h-4 w-4" aria-hidden="true" /> },
+    { id: 'home', label: 'My care', icon: <Home className="h-4 w-4" aria-hidden="true" /> },
+    {
+      id: 'careteam',
+      label: 'Your care team',
+      icon: <Users className="h-4 w-4" aria-hidden="true" />,
+    },
     {
       id: 'quiz',
       label: 'Check-in',
@@ -40,7 +47,7 @@ export const StudentShell: React.FC = () => {
     },
     {
       id: 'tips',
-      label: 'Self-Help',
+      label: 'Self-help',
       icon: <Sparkles className="h-4 w-4" aria-hidden="true" />,
     },
     {
@@ -71,7 +78,8 @@ export const StudentShell: React.FC = () => {
               type="button"
               onClick={() => setStudentSubTab(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
+              aria-label={item.badge ? `${item.label}, ${item.badge} waiting` : undefined}
+              className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
                 active
                   ? 'bg-forest text-cream shadow-card'
                   : 'text-forest hover:bg-cream'
@@ -81,7 +89,7 @@ export const StudentShell: React.FC = () => {
               <span>{item.label}</span>
               {item.badge !== undefined && item.badge > 0 && (
                 <span
-                  className={`ml-0.5 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
+                  className={`ml-0.5 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-xs font-bold ${
                     active
                       ? 'bg-butter text-forest-deep'
                       : 'bg-lavender-cta text-white'
@@ -98,17 +106,16 @@ export const StudentShell: React.FC = () => {
       {backfillHighlight && backfillHighlight.freedBy === activeStudent.name && (
         <div
           role="status"
-          className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-pistachio bg-pistachio-wash px-4 py-3 text-xs text-pistachio-ink shadow-card"
+          className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-pistachio bg-pistachio-wash px-4 py-3 text-sm text-pistachio-ink shadow-card"
         >
           <span>
-            <strong>Zero wasted capacity:</strong> Your cancelled {backfillHighlight.freedSlotLabel}{' '}
-            slot was automatically offered to the next student waiting for care (identities kept
-            confidential).
+            <strong>Thanks for letting us know.</strong> Your cancelled {backfillHighlight.freedSlotLabel}{' '}
+            slot has been offered to someone else who is waiting. Their identity stays private.
           </span>
           <button
             type="button"
             onClick={clearBackfillHighlight}
-            className="font-semibold underline underline-offset-2 hover:text-forest-deep"
+            className="min-h-[44px] px-2 font-semibold underline underline-offset-2 hover:text-forest-deep"
           >
             Dismiss
           </button>
@@ -116,6 +123,7 @@ export const StudentShell: React.FC = () => {
       )}
 
       {studentSubTab === 'home' && <StudentHome onNavigate={setStudentSubTab} />}
+      {studentSubTab === 'careteam' && <CareTeamView />}
       {studentSubTab === 'quiz' && <CheckInQuiz />}
       {studentSubTab === 'tips' && <SelfHelpStudio />}
       {studentSubTab === 'messages' && <MessagesPanel onNavigate={setStudentSubTab} />}

@@ -102,13 +102,14 @@ export const CheckInQuiz: React.FC = () => {
     loadDemoPersona,
     calendarCheckInfo,
     activeStudent,
+    setStudentSubTab,
   } = useWaypointStore();
 
   const totalSteps = 8;
   const step = quizDraft.step;
   const answers = quizDraft.answers;
 
-  const [consentShare, setConsentShare] = useState(true);
+  const [consentShare, setConsentShare] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const toggleTopic = (topic: SupportTopic) => {
@@ -189,6 +190,7 @@ export const CheckInQuiz: React.FC = () => {
         </div>
       </div>
 
+      {step < 7 && (
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-cream-border bg-cream-linen px-4 py-3">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest-muted">
           <Sparkles className="h-3.5 w-3.5 text-lavender-cta" aria-hidden="true" />
@@ -199,7 +201,7 @@ export const CheckInQuiz: React.FC = () => {
             key={p.id}
             type="button"
             onClick={() => loadDemoPersona(p.id, false)}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+            className={`min-h-[44px] rounded-full border px-3.5 py-1 text-xs font-medium transition ${
               quizDraft.personaLabel === p.label
                 ? 'border-lavender-cta bg-lavender-wash text-lavender-ink'
                 : 'border-cream-border bg-white text-forest-deep hover:border-eucalyptus-input hover:bg-pistachio-wash'
@@ -209,6 +211,7 @@ export const CheckInQuiz: React.FC = () => {
           </button>
         ))}
       </div>
+      )}
 
       <div className="rounded-3xl border border-cream-border bg-white p-6 shadow-editorial sm:p-8">
         <div className="mb-6">
@@ -220,6 +223,7 @@ export const CheckInQuiz: React.FC = () => {
           </div>
           <div
             role="progressbar"
+            aria-label={step < 7 ? `Check-in progress, question ${step + 1} of 7` : 'Check-in progress, consent step'}
             aria-valuenow={progressPct}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -469,11 +473,30 @@ export const CheckInQuiz: React.FC = () => {
                   Yes, share a short summary with my matched support team ({activeStudent.name})
                 </div>
                 <p className="mt-0.5 text-xs text-forest-muted">
-                  So you do not have to repeat your story when we connect you. Uncheck this if you
+                  So you do not have to repeat your story when we connect you. Leave this unticked if you
                   only want private self-help guidance right now.
                 </p>
               </div>
             </label>
+
+            {consentShare && (
+              <p role="status" className="flex items-center gap-2 rounded-xl border border-pistachio bg-pistachio-wash px-3.5 py-2.5 text-sm font-semibold text-pistachio-ink">
+                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Okay: sharing is chosen per team in your Passport after you finish.
+              </p>
+            )}
+
+            <p className="text-sm leading-relaxed text-forest-deep/90">
+              Sharing is chosen team by team, in <strong>Choose who can see what</strong> on your Passport tab,
+              after your check-in. Nothing is shared with any team until you switch it on there.{' '}
+              <button
+                type="button"
+                onClick={() => setStudentSubTab('passport')}
+                className="font-semibold text-lavender-ink underline underline-offset-2 hover:text-forest-deep"
+              >
+                Open my Passport
+              </button>
+            </p>
 
             {!consentShare && (
               <div className="rounded-xl border border-cream-border bg-cream-linen p-3.5 text-xs text-forest-deep">

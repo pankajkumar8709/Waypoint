@@ -162,6 +162,12 @@ export interface StudentCase {
   handoffs: DepartmentHandoff[];
   auditTrail: AuditEntry[];
   reminderScheduledFor?: string;
+  /** Track 3: every team involved in this one shared case. Exactly one has role 'lead'. */
+  involvements: CaseInvolvement[];
+  /** Track 3: single chronological feed across all teams. */
+  timeline: TimelineEvent[];
+  emergencyAccess: EmergencyAccessGrant[];
+  closure?: CaseClosure;
 }
 
 export type SlotStatus = 'available' | 'booked' | 'reserved_emergency';
@@ -254,3 +260,151 @@ export interface SimulatorResult {
   effectiveSlotsRecovered: number;
   assumptions: string[];
 }
+
+/* ============================================================
+   JOINED-UP CASE MANAGEMENT (Track 3) - shared contract
+   ============================================================ */
+
+export type InvolvementRole = 'lead' | 'contributing';
+export type InvolvementStatus = 'invited' | 'active' | 'completed' | 'declined';
+
+/** One team's participation in a student's single shared case. */
+export interface CaseInvolvement {
+  team: DepartmentId;
+  role: InvolvementRole;
+  status: InvolvementStatus;
+  staffName: string;
+  joinedAt: string;
+  nextAction?: string;
+  nextActionDueIso?: string;
+  /** Who ended this involvement when status is 'declined'. */
+  declinedBy?: 'team' | 'student';
+}
+
+export type TimelineKind =
+  | 'intake'
+  | 'referral'
+  | 'referral_accepted'
+  | 'referral_declined'
+  | 'note'
+  | 'outreach'
+  | 'appointment'
+  | 'action'
+  | 'consent'
+  | 'check_in'
+  | 'access'
+  | 'closure';
+
+/** 'shared' = visible to every involved team with consent. 'restricted' = only the authoring team (e.g. clinical notes). */
+export type TimelineSensitivity = 'shared' | 'restricted';
+
+export interface TimelineEvent {
+  id: string;
+  timestamp: string;
+  team: DepartmentId | 'student' | 'system';
+  actorName: string;
+  kind: TimelineKind;
+  title: string;
+  detail?: string;
+  sensitivity: TimelineSensitivity;
+  /** If set, the event's text reveals content from this passport field and is hidden from teams that have not been granted that field (unless they authored it or hold emergency access). */
+  field?: PassportField;
+  /** If true the student can see this event in "Your care team". Restricted events are never student-visible except as a generic line. */
+  studentVisible: boolean;
+}
+
+export type ConsentBasis = 'student_consent' | 'necessary' | 'emergency';
+
+export interface Referral {
+  id: string;
+  caseId: string;
+  fromTeam: DepartmentId;
+  toTeam: DepartmentId;
+  fromStaffName: string;
+  createdAt: string;
+  reason: string;
+  /** Consent-minimised warm handover note: the receiving team reads this instead of asking the student to repeat their story. */
+  handoverNote: string;
+  consentBasis: ConsentBasis;
+  status: 'pending' | 'accepted' | 'declined' | 'withdrawn';
+  respondedAt?: string;
+  respondedByName?: string;
+  declineReason?: string;
+}
+
+export interface CaseTask {
+  id: string;
+  caseId: string;
+  team: DepartmentId;
+  title: string;
+  ownerName: string;
+  createdAt: string;
+  dueIso: string;
+  status: 'open' | 'done';
+  completedAt?: string;
+}
+
+export interface EmergencyAccessGrant {
+  id: string;
+  staffId: string;
+  team: DepartmentId;
+  staffName: string;
+  reason: string;
+  grantedAt: string;
+  expiresIso: string;
+}
+
+export type CaseClosureOutcome = 'supported_and_stable' | 'transferred_external' | 'student_disengaged' | 'no_longer_needed';
+
+export interface CaseClosure {
+  outcome: CaseClosureOutcome;
+  reason: string;
+  closedAt: string;
+  closedByName: string;
+  followUpDueIso?: string;
+}
+
+export interface StaffUser {
+  id: string;
+  name: string;
+  team: DepartmentId;
+  title: string;
+}
+
+export interface OverlapFlag {
+  id: string;
+  caseId: string;
+  teams: DepartmentId[];
+  severity: 'info' | 'warning';
+  message: string;
+  suggestion: string;
+}
+
+export type FieldAccessMap = Record<PassportField, boolean>;
+
+export interface StaffCaseView {
+  staffTeam: DepartmentId;
+  involvedAs: 'lead' | 'contributing' | 'invited' | 'none';
+  emergencyAccessActive: boolean;
+  fieldAccess: FieldAccessMap;
+  lockedReasons: Partial<Record<PassportField, string>>;
+  visibleTimeline: TimelineEvent[];
+  hiddenTimelineCount: number;
+}
+
+export interface LeaderMetrics {
+  openCases: number;
+  multiTeamCases: number;
+  avgTeamsPerMultiTeamCase: number;
+  storyRetellsAvoided: number;
+  referralAcceptRatePct: number | null;
+  avgHoursToFirstContact: number | null;
+  overdueTasks: number;
+  openTasks: number;
+  duplicateOutreachFlags: number;
+  casesWithNamedLeadPct: number;
+  closedWithFollowUp: number;
+}
+
+
+
