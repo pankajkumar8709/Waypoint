@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -12,6 +12,10 @@ import {
 } from 'lucide-react';
 import { useWaypointStore } from '../../store/useWaypointStore';
 import { BotanicalCornerSprig } from '../common/BotanicalIllustrations';
+import { BreathingFigure } from './BreathingFigure';
+
+// The 3D figure pulls in three.js, so load it on demand; the 2D figure is shown while it loads.
+const BreathingFigure3D = lazy(() => import('./BreathingFigure3D'));
 
 const GROUNDING_STEPS = [
   { count: 5, sense: 'See', prompt: 'Look gently around you and name 5 things you can see.' },
@@ -164,35 +168,51 @@ export const SelfHelpStudio: React.FC = () => {
             </div>
           </div>
 
-          {/* Animated circle */}
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-pistachio bg-white p-6 md:min-w-[250px]">
-            <div className="relative flex h-36 w-36 items-center justify-center">
+          {/* Animated figure: a person breathing with the guide */}
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-pistachio bg-white p-6 md:min-w-[280px]">
+            <div className="relative flex h-52 w-52 items-center justify-center">
               <div
                 aria-hidden="true"
-                className={`absolute rounded-full transition-transform duration-1000 ease-in-out ${
+                style={{
+                  transitionDuration: breathingRunning ? (isInhale ? '4s' : '6s') : '0.6s',
+                }}
+                className={`absolute rounded-full transition-transform ease-in-out ${
                   breathingRunning
                     ? isInhale
-                      ? 'h-32 w-32 scale-100 bg-pistachio'
-                      : 'h-32 w-32 scale-75 bg-lavender'
-                    : 'h-28 w-28 scale-90 bg-pistachio-wash'
+                      ? 'h-48 w-48 scale-100 bg-pistachio'
+                      : 'h-48 w-48 scale-75 bg-lavender/45'
+                    : 'h-48 w-48 scale-90 bg-pistachio-wash'
                 }`}
               />
-              <div className="relative z-10 text-center">
-                <div className="text-xs font-semibold uppercase tracking-wide text-forest-muted">
-                  {secondsLeft === 0
-                    ? 'Complete'
-                    : breathingRunning
-                    ? isInhale
-                      ? 'Inhale'
-                      : 'Exhale'
-                    : 'Ready'}
-                </div>
-                <div className="font-serif text-3xl font-semibold tabular-nums text-forest-deep">
-                  {breathingRunning ? `${phaseRemaining}s` : formatTimer(secondsLeft)}
-                </div>
+              <Suspense
+                fallback={
+                  <BreathingFigure
+                    phase={breathingRunning ? (isInhale ? 'inhale' : 'exhale') : 'idle'}
+                    className="relative z-10 h-48 w-44"
+                  />
+                }
+              >
+                <BreathingFigure3D
+                  phase={breathingRunning ? (isInhale ? 'inhale' : 'exhale') : 'idle'}
+                  className="relative z-10 h-52 w-52"
+                />
+              </Suspense>
+            </div>
+            <div className="mt-1 text-center">
+              <div className="text-xs font-semibold uppercase tracking-wide text-forest-muted">
+                {secondsLeft === 0
+                  ? 'Complete'
+                  : breathingRunning
+                  ? isInhale
+                    ? 'Breathe in'
+                    : 'Breathe out'
+                  : 'Ready'}
+              </div>
+              <div className="font-serif text-3xl font-semibold tabular-nums text-forest-deep">
+                {breathingRunning ? `${phaseRemaining}s` : formatTimer(secondsLeft)}
               </div>
             </div>
-            <p className="mt-2 text-xs font-medium text-forest-muted" aria-live="polite">
+            <p className="mt-2 text-center text-xs font-medium text-forest-muted" aria-live="polite">
               {secondsLeft === 0
                 ? 'Well done. Take a moment before moving on.'
                 : breathingRunning
@@ -202,8 +222,7 @@ export const SelfHelpStudio: React.FC = () => {
                 : '4s in · 6s out · 2:00 total'}
             </p>
           </div>
-        </div>
-      </section>
+        </div>      </section>
 
       {/* 2. 5-4-3-2-1 Grounding (Lavender Block) + 3. PMR (Warm Linen Block) */}
       <div className="grid gap-6 lg:grid-cols-2">
@@ -416,3 +435,6 @@ export const SelfHelpStudio: React.FC = () => {
     </div>
   );
 };
+
+
+
