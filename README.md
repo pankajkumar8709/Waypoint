@@ -1,6 +1,6 @@
 # Waypoint · Maya tells her story once
 
-A design prototype for **ServiceNow Virtual Co-Innovation Day, Track 3: Joined-Up Case Management**. Team: **[Team name]**.
+A design prototype for **ServiceNow Virtual Co-Innovation Day, Track 3: Joined-Up Case Management**. 
 
 Waypoint puts every team that supports a student around **one shared case**. The case has a lead team, contributing teams and a single timeline. The student, not the system, decides which team can see which part of her story, and a referral between teams carries a short, consent-minimised handover note so she does not have to retell it. All data is synthetic, there is no backend and there is no AI.
 
