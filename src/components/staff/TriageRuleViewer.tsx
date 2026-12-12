@@ -1,12 +1,10 @@
 import React from 'react';
-import { AlertCircle, CheckCircle2, FileCheck2, ShieldCheck } from 'lucide-react';
+import { AlertCircle, FileCheck2, ShieldCheck } from 'lucide-react';
 import { DEPARTMENTS_META } from '../../data/seedData';
 import { useWaypointStore } from '../../store/useWaypointStore';
 
 export const TriageRuleViewer: React.FC = () => {
-  const { rulesConfig, toggleClinicianRuleApproval } = useWaypointStore();
-
-  const isApproved = rulesConfig.clinicianReviewStatus === 'reviewed_for_pilot';
+  const { rulesConfig } = useWaypointStore();
 
   return (
     <div className="space-y-5">
@@ -19,7 +17,7 @@ export const TriageRuleViewer: React.FC = () => {
               <h2 className="font-serif text-xl font-semibold text-forest-deep sm:text-2xl">
                 How We Decide — Transparent Triage Rules (v{rulesConfig.version})
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-forest-deep/85">
+              <p className="mt-1 text-sm leading-relaxed text-forest-deep/85">
                 <strong>Clinician review required before real-world use.</strong> All urgency
                 scoring, stepped-care routing, and safety overrides are 100% deterministic
                 rules defined in <code className="rounded bg-white px-1.5 py-0.5">src/config/triageRules.ts</code>{' '}
@@ -28,30 +26,15 @@ export const TriageRuleViewer: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={toggleClinicianRuleApproval}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
-              isApproved
-                ? 'bg-forest text-cream hover:bg-forest-hover'
-                : 'border border-terracotta-border bg-white text-terracotta-ink hover:bg-terracotta-wash'
-            }`}
+          <p
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-terracotta-border bg-white px-4 py-2.5 text-sm font-semibold text-terracotta-ink"
           >
-            {isApproved ? (
-              <>
-                <CheckCircle2 className="h-4 w-4 text-pistachio" aria-hidden="true" />
-                Pilot review signed off
-              </>
-            ) : (
-              <>
-                <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-                Pending review (click to sign off)
-              </>
-            )}
-          </button>
+            <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+            Not clinically reviewed (prototype)
+          </p>
         </div>
-        <p className="mt-2 text-[11px] font-medium text-butter-ink">
-          Governance contact: {rulesConfig.clinicianReviewerName} · Updated {rulesConfig.lastUpdated}
+        <p className="mt-2 text-sm font-medium text-butter-ink">
+          Prototype rule set, updated {rulesConfig.lastUpdated}
         </p>
       </div>
 
@@ -61,7 +44,7 @@ export const TriageRuleViewer: React.FC = () => {
           <h3 className="font-serif text-lg font-semibold text-forest-deep">
             1. Rule-Based Weights (Max 15 pts)
           </h3>
-          <ul className="mt-3 space-y-2 text-xs text-forest-deep">
+          <ul className="mt-3 space-y-2 text-sm text-forest-deep">
             <li className="flex justify-between rounded-xl border border-cream-border bg-white px-3.5 py-2.5">
               <span>Mood & emotional energy (0–3)</span>
               <strong>× {rulesConfig.weights.mood}</strong>
@@ -91,7 +74,7 @@ export const TriageRuleViewer: React.FC = () => {
           <h3 className="font-serif text-lg font-semibold text-forest-deep">
             2. Tier Thresholds & Safety Override
           </h3>
-          <div className="mt-3 space-y-2.5 text-xs">
+          <div className="mt-3 space-y-2.5 text-sm">
             <div className="rounded-xl border border-pistachio bg-pistachio-wash p-3">
               <div className="font-semibold text-pistachio-ink">
                 Mild (0 to {rulesConfig.thresholds.mildMaxScore} pts)
@@ -127,7 +110,7 @@ export const TriageRuleViewer: React.FC = () => {
         <h3 className="font-serif text-lg font-semibold text-forest-deep">
           3. Stepped-Care Department Routing Map
         </h3>
-        <p className="mt-1 text-xs text-forest-muted">
+        <p className="mt-1 text-sm text-forest-muted">
           Routes light and practical needs to peer mentors, workshops, or specialist advisors so
           1-to-1 counsellor slots stay open for higher-need students.
         </p>
@@ -136,7 +119,7 @@ export const TriageRuleViewer: React.FC = () => {
             ([topic, deptId]) => {
               const deptName = DEPARTMENTS_META.find((d) => d.id === deptId)?.name ?? deptId;
               return (
-                <div key={topic} className="rounded-xl border border-cream-border bg-white p-3.5 text-xs">
+                <div key={topic} className="rounded-xl border border-cream-border bg-white p-3.5 text-sm">
                   <div className="text-forest-muted">Topic: {topic.replace(/_/g, ' ')}</div>
                   <div className="mt-0.5 font-semibold text-forest-deep">→ {deptName}</div>
                 </div>

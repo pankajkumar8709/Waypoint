@@ -3,7 +3,7 @@ import { Calendar, CheckCircle2, Lock, User } from 'lucide-react';
 import { useWaypointStore } from '../../store/useWaypointStore';
 
 export const StaffCalendarView: React.FC = () => {
-  const { counsellors, setSelectedStaffCaseId, setStaffSubTab } = useWaypointStore();
+  const { counsellors, setSelectedStaffCaseId, setStaffSubTab, activeStaff, getViewForActiveStaff } = useWaypointStore();
 
   return (
     <div className="space-y-5">
@@ -52,7 +52,7 @@ export const StaffCalendarView: React.FC = () => {
                   {c.specialisms.map((sp) => (
                     <span
                       key={sp}
-                      className="rounded-full border border-cream-border bg-white px-2.5 py-0.5 text-[10px] font-semibold text-forest-muted"
+                      className="rounded-full border border-cream-border bg-white px-2.5 py-0.5 text-xs font-semibold text-forest-muted"
                     >
                       {sp.replace(/_/g, ' ')}
                     </span>
@@ -64,6 +64,12 @@ export const StaffCalendarView: React.FC = () => {
                 {c.slots.map((slot) => {
                   const isBooked = slot.status === 'booked';
                   const isEmergency = slot.status === 'reserved_emergency';
+                  // Student identity only for the slot's own team or staff whose view of that case includes bookings.
+                  const canSeeBooking =
+                    isBooked &&
+                    !!activeStaff &&
+                    (c.team === activeStaff.team ||
+                      (!!slot.bookedStudentId && !!getViewForActiveStaff(slot.bookedStudentId)?.fieldAccess.bookings));
 
                   return (
                     <div
@@ -82,21 +88,26 @@ export const StaffCalendarView: React.FC = () => {
                           {slot.dayLabel} · {slot.timeLabel}
                         </span>
                         {isEmergency && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-lavender-ink">
-                            <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-lavender-ink">
+                            <Lock className="h-3 w-3" aria-hidden="true" />
                             Emergency Reserve
                           </span>
                         )}
                         {slot.status === 'available' && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-pistachio-ink">
-                            <CheckCircle2 className="h-2.5 w-2.5" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-pistachio-ink">
+                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                             Open
                           </span>
                         )}
                       </div>
 
-                      {isBooked && slot.bookedStudentName && (
-                        <div className="mt-1.5 flex items-center justify-between">
+                      {isBooked && !canSeeBooking && (
+                        <p className="mt-1.5 text-forest-muted">
+                          <strong className="text-forest-deep">Booked</strong>
+                        </p>
+                      )}
+                      {isBooked && canSeeBooking && slot.bookedStudentName && (
+                        <div className="mt-1.5 flex items-center justify-between gap-2">
                           <span className="text-forest-muted">
                             Booked: <strong className="text-forest-deep">{slot.bookedStudentName}</strong>
                             {slot.reservedForEmergency ? ' (Priority Emergency)' : ''}
@@ -108,7 +119,7 @@ export const StaffCalendarView: React.FC = () => {
                                 setSelectedStaffCaseId(slot.bookedStudentId!);
                                 setStaffSubTab('queue');
                               }}
-                              className="font-semibold text-lavender-ink underline underline-offset-2 hover:text-forest-deep"
+                              className="inline-flex min-h-[44px] items-center font-semibold text-lavender-ink underline underline-offset-2 hover:text-forest-deep"
                             >
                               View case
                             </button>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bell, CalendarCheck2, Check, HeartPulse, Mail, MessageSquare, Sparkles } from 'lucide-react';
 import { StudentSubTab, useWaypointStore } from '../../store/useWaypointStore';
+import { fmtDateTime } from './studentFormat';
 
 interface MessagesPanelProps {
   onNavigate: (tab: StudentSubTab) => void;
@@ -25,20 +26,20 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ onNavigate }) => {
   const channelBadge = (ch: 'sms' | 'email' | 'app') => {
     if (ch === 'sms') {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-pistachio-wash px-2.5 py-0.5 text-[11px] font-semibold text-pistachio-ink">
+        <span className="inline-flex items-center gap-1 rounded-full bg-pistachio-wash px-2.5 py-0.5 text-xs font-semibold text-pistachio-ink">
           <MessageSquare className="h-3 w-3" aria-hidden="true" /> SMS
         </span>
       );
     }
     if (ch === 'email') {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-lavender-wash px-2.5 py-0.5 text-[11px] font-semibold text-lavender-ink">
+        <span className="inline-flex items-center gap-1 rounded-full bg-lavender-wash px-2.5 py-0.5 text-xs font-semibold text-lavender-ink">
           <Mail className="h-3 w-3" aria-hidden="true" /> Email
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-butter-wash px-2.5 py-0.5 text-[11px] font-semibold text-butter-ink">
+      <span className="inline-flex items-center gap-1 rounded-full bg-butter-wash px-2.5 py-0.5 text-xs font-semibold text-butter-ink">
         <Bell className="h-3 w-3" aria-hidden="true" /> Waypoint
       </span>
     );
@@ -48,11 +49,10 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ onNavigate }) => {
     <div className="space-y-6">
       <div className="rounded-3xl border border-cream-border bg-white p-6 shadow-editorial sm:p-7">
         <h2 className="font-serif text-2xl font-semibold text-forest-deep">
-          Messages & Reminders
+          Messages and reminders
         </h2>
         <p className="mt-1 text-sm text-forest-muted">
-          Simulated SMS, email, and gentle bridge check-in messages sent to{' '}
-          <strong className="font-semibold text-forest-deep">{activeStudent.name}</strong>.
+          Updates, reminders and gentle check-ins for <strong className="font-semibold text-forest-deep">{activeStudent.name}</strong>.
         </p>
 
         {/* Active Backfill Offers */}
@@ -66,7 +66,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ onNavigate }) => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-pistachio-ink">
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
-                    Smart Backfill Offer · Earlier Slot Opened
+                    An earlier time has opened up
                   </span>
                   <span className="text-xs text-forest-muted">
                     Was: {offer.previousStudentBookingLabel}
@@ -80,7 +80,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ onNavigate }) => {
                   <button
                     type="button"
                     onClick={() => acceptBackfillOffer(offer.id)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2 text-xs font-semibold text-cream hover:bg-forest-hover"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2 min-h-[44px] text-sm font-semibold text-cream hover:bg-forest-hover"
                   >
                     <Check className="h-3.5 w-3.5 text-butter" aria-hidden="true" />
                     Accept earlier slot
@@ -88,7 +88,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ onNavigate }) => {
                   <button
                     type="button"
                     onClick={() => declineBackfillOffer(offer.id)}
-                    className="rounded-xl border border-eucalyptus-input bg-white px-3.5 py-2 text-xs font-semibold text-forest-deep hover:bg-cream"
+                    className="rounded-xl border border-eucalyptus-input bg-white min-h-[44px] px-3.5 py-2 text-sm font-semibold text-forest-deep hover:bg-cream"
                   >
                     Keep my current plan
                   </button>
@@ -102,8 +102,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ onNavigate }) => {
         <div className="mt-5 space-y-3">
           {studentMessages.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-cream-border bg-cream-linen p-8 text-center text-sm text-forest-muted">
-              No messages yet. Complete a check-in or advance simulated time to see SMS/email
-              confirmations and bridge reminders.
+              No messages yet. Confirmations and gentle reminders will appear here.
             </div>
           ) : (
             studentMessages.map((msg) => (
@@ -120,13 +119,8 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ onNavigate }) => {
                     {channelBadge(msg.channel)}
                     <h3 className="text-sm font-semibold text-forest-deep">{msg.title}</h3>
                   </div>
-                  <span className="text-xs text-forest-subtle">
-                    {new Date(msg.sentAt).toLocaleString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: 'numeric',
-                      minute: '2-digit',
-                    })}
+                  <span className="text-xs text-forest-muted">
+                    {fmtDateTime(msg.sentAt)}
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-forest-muted">{msg.body}</p>
@@ -139,7 +133,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ onNavigate }) => {
                         confirmSuggestedSlot(activeStudent.id);
                         markMessageRead(msg.id);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-3.5 py-1.5 text-xs font-semibold text-cream hover:bg-forest-hover"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-3.5 py-1.5 min-h-[44px] text-sm font-semibold text-cream hover:bg-forest-hover"
                     >
                       <CalendarCheck2 className="h-3.5 w-3.5 text-butter" aria-hidden="true" />
                       Confirm suggested slot
@@ -153,7 +147,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ onNavigate }) => {
                         markMessageRead(msg.id);
                         onNavigate('home');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-lavender-cta px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-lavender-hover"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-lavender-cta min-h-[44px] px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-lavender-hover"
                     >
                       <HeartPulse className="h-3.5 w-3.5" aria-hidden="true" />
                       Answer "How are you today?"
@@ -164,7 +158,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ onNavigate }) => {
                     <button
                       type="button"
                       onClick={() => markMessageRead(msg.id)}
-                      className="rounded-xl px-2.5 py-1 text-xs font-semibold text-forest-muted hover:bg-cream-linen"
+                      className="rounded-xl min-h-[44px] px-3 py-1 text-sm font-semibold text-forest-muted hover:bg-cream-linen"
                     >
                       Mark as read
                     </button>
