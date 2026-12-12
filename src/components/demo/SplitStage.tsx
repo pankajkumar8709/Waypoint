@@ -154,7 +154,7 @@ export const SplitStage: React.FC = () => {
   );
 
   // Page chrome above the columns: nav, caption, sticky effect bar (desktop also keeps the bar sticky).
-  const stageHeight = 'lg:h-[max(20rem,calc(100dvh-var(--wp-nav-h)-10.5rem-var(--wp-dock-h,3.75rem)))]';
+  const stageHeight = 'lg:h-[max(20rem,calc(100dvh-var(--wp-nav-h)-10.5rem))]';
 
   const tabBtn = (id: MobileTab, label: string, Icon: typeof Smartphone) => (
     <button

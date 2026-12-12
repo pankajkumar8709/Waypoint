@@ -1,6 +1,5 @@
 import React from 'react';
 import { DemoControlsView } from './components/demo/DemoControlsView';
-import { PitchGuide } from './components/demo/PitchGuide';
 import { SplitStage } from './components/demo/SplitStage';
 import { TopNav } from './components/common/TopNav';
 import { StaffShell } from './components/staff/StaffShell';
@@ -21,14 +20,12 @@ const WaypointWorkspace: React.FC = () => {
 
       <TopNav />
 
-      <main id="main-content" style={{ paddingBottom: 'calc(var(--wp-dock-h, 3.75rem) + env(safe-area-inset-bottom, 0px))' }}>
+      <main id="main-content">
         {roleView === 'student' && <StudentShell />}
         {roleView === 'staff' && <StaffShell />}
         {roleView === 'split' && <SplitStage />}
         {roleView === 'demo' && <DemoControlsView />}
       </main>
-
-      <PitchGuide />
     </div>
   );
 };
